@@ -52,3 +52,4 @@ module tool_FSM (code, Clock, Resetn, Tool);
 		if (y_Q == Paint_Bucket) 	Tool = 4'b1000;
 	end
 endmodule
+
