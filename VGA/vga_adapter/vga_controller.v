@@ -5,7 +5,7 @@
  * a memory_address at which the pixel color is stored in Video memory. Once the pixel color is
  * read from video memory its brightness is first increased before it is forwarded to the VGA DAC.
  */
-module vga_controller(vga_clock, resetn, pixel_color, memory_address, 
+module vga_controller(vga_clock, resetn, pixel_color, memory_address, cursor_x, cursor_y,
 		VGA_R, VGA_G, VGA_B,
 		VGA_HS, VGA_VS, VGA_BLANK_N,
 		VGA_SYNC_N, VGA_CLK);
@@ -36,6 +36,8 @@ module vga_controller(vga_clock, resetn, pixel_color, memory_address,
 	/*****************************************************************************/
 	
 	input wire vga_clock, resetn;
+	input wire [9:0] cursor_x; // 
+	input wire [8:0] cursor_y;
 	input wire [COLOR_DEPTH-1:0] pixel_color;
 	output wire [Mn-1:0] memory_address;
 	output reg [7:0] VGA_R;
@@ -150,7 +152,36 @@ module vga_controller(vga_clock, resetn, pixel_color, memory_address,
 	assign on_screen = (({1'b0, xCounter} >= 0) & ({1'b0, xCounter} < C_HORZ_NUM_PIXELS+2) &
                        ({1'b0, yCounter} < C_VERT_NUM_PIXELS));
 	
-	always @(pixel_color or on_screen)
+// =========================================================================
+	// FLOATING HARDWARE CURSOR USING cursor.mif (Zero Trails!)
+	// =========================================================================
+	reg [9:0] x_d1, x_d2, y_d1, y_d2;
+	always @(posedge vga_clock) begin
+		x_d1 <= xCounter; x_d2 <= x_d1;
+		y_d1 <= yCounter; y_d2 <= y_d1;
+	end
+
+	// 1 cycle early (at x_d1, y_d1) -> feed address into cursor_rom
+	wire [2:0] rom_dx = x_d1 - cursor_x;
+	wire [2:0] rom_dy = y_d1 - {1'b0, cursor_y};
+	wire [2:0] cursor_pixel;
+
+	cursor_rom CURSOR_MIF_ROM (
+		.clk(vga_clock),
+		.addr({rom_dy, rom_dx}),
+		.color_out(cursor_pixel)
+	);
+
+	// 1 cycle later (at x_d2, y_d2) -> cursor_pixel arrives at the exact same time as pixel_color!
+	wire in_cursor_box = (x_d2 >= cursor_x) && (x_d2 < cursor_x + 10'd8) &&
+	                     (y_d2 >= {1'b0, cursor_y}) && (y_d2 < {1'b0, cursor_y} + 10'd8);
+
+	// Show cursor pixel if inside box AND not transparent (3'b111)
+	wire [COLOR_DEPTH-1:0] final_pixel_color = (in_cursor_box && (cursor_pixel != 3'b111)) 
+	                                           ? cursor_pixel 
+	                                           : pixel_color;
+
+	always @(*)
 	begin		
 		VGA_R <= 'b0;
 		VGA_G <= 'b0;
@@ -159,9 +190,9 @@ module vga_controller(vga_clock, resetn, pixel_color, memory_address,
 			begin
 				for (sub_index = BITS_PER_RGB - 1; sub_index >= 0; sub_index = sub_index - 1)
 				begin
-					VGA_R[sub_index+index] <= on_screen & pixel_color[sub_index + BITS_PER_RGB*2];
-					VGA_G[sub_index+index] <= on_screen & pixel_color[sub_index + BITS_PER_RGB];
-					VGA_B[sub_index+index] <= on_screen & pixel_color[sub_index];
+					VGA_R[sub_index+index] <= on_screen & final_pixel_color[sub_index + BITS_PER_RGB*2];
+					VGA_G[sub_index+index] <= on_screen & final_pixel_color[sub_index + BITS_PER_RGB];
+					VGA_B[sub_index+index] <= on_screen & final_pixel_color[sub_index];
 				end
 			end	
 	end

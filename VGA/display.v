@@ -87,7 +87,7 @@ module display(
     wire is_line  = active_tool[2];
 
     // COLOUR
-    wire [8:0] colour;
+    wire [2:0] colour;
 
     colour_FSM C1 (
         .code(key_pressed),
@@ -220,7 +220,9 @@ brush_renderer B (
         .color(tool_color),          	// Connected to MUX
         .x(tool_x), 			    	// Connected to MUX
         .y(tool_y), 					// Connected to MUX	     
-        .write(safe_vga_write),			// Connected to MUX      
+        .write(safe_vga_write),			// Connected to MUX   
+        .cursor_x(x_pos),           
+        .cursor_y(y_pos[8:0]),      
         .VGA_R(VGA_R),
         .VGA_G(VGA_G),
         .VGA_B(VGA_B),

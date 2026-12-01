@@ -39,7 +39,7 @@
  * safely ignore these warnings. 
  */
 
-module vga_adapter( resetn, clock, color, x, y, write,
+module vga_adapter( resetn, clock, color, x, y, write, cursor_x, cursor_y,
                     VGA_R, VGA_G, VGA_B, VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N, VGA_CLK);
  
     // The VGA resolution, which can be set to "640x480", "320x240", and "160x120"
@@ -79,6 +79,8 @@ module vga_adapter( resetn, clock, color, x, y, write,
     /* When write is 1, then at the next positive edge of the clock the pixel at (x,y) will be
      * set to the value of the color input. */
     input wire write;
+    input wire [9:0] cursor_x; 
+    input wire [8:0] cursor_y;
     
     // These outputs drive the VGA display
     output wire [7:0] VGA_R; // red output
@@ -177,6 +179,8 @@ module vga_adapter( resetn, clock, color, x, y, write,
             .resetn(resetn),
             .pixel_color(to_ctrl_color),     // pixel color, read from video memory
             .memory_address(controller_to_video_memory_addr), // address sent to video memory
+            .cursor_x(cursor_x),             // <--- 4. ADD HERE
+            .cursor_y(cursor_y),             // <--- 4. ADD HERE
             .VGA_R(VGA_R),                   // VGA Red component
             .VGA_G(VGA_G),                   // VGA Green component
             .VGA_B(VGA_B),                   // VGA Blue component
