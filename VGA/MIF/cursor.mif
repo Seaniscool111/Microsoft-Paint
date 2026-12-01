@@ -1,0 +1,11 @@
+WIDTH = 3;             -- 3-bit color (R, G, B)
+DEPTH = 64;            -- 8 x 8 = 64 pixels total
+ADDRESS_RADIX = DEC;   -- Address in decimal (0 to 63)
+DATA_RADIX = BIN;      -- Pixel color in binary
+
+CONTENT BEGIN
+    0  : 000;   -- Black pixel
+    1  : 111;   -- Transparent / White pixel
+    -- (Fill remaining pixels from 0 to 63)
+    [2..63] : 111;
+END;
