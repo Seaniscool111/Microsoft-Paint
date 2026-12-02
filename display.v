@@ -131,7 +131,7 @@ module display(
     // ==========================================
     // 			 BRUSH RENDERER & ERASE
     // ==========================================
-brush_renderer B (
+	brush_renderer B (
         .clk(CLOCK_50),
         .resetn(sys_resetn),
         .go(canvas_left_click && (is_brush || is_erase)), // <--- Handles BOTH!
@@ -188,6 +188,44 @@ brush_renderer B (
         .vga_color(cursor_color),
         .vga_write(cursor_write)
     );
+	 
+	 // =========================================
+	 // CLEAR SCREEN
+	 // ====================================
+	 
+	wire [9:0] clear_x;
+    wire [8:0] clear_y;
+    wire [2:0] clear_color;
+    wire       clear_write;
+    wire       clear_busy;
+	 
+	   reg key0_prev;
+    reg rst_prev;
+
+    always @(posedge CLOCK_50) begin
+        rst_prev <= sys_resetn;                    // NOT reset-gated, so it can see the release
+        if (!sys_resetn) key0_prev <= 1'b1;
+        else             key0_prev <= KEY[0];
+    end
+
+    wire key0_fall      = key0_prev && !KEY[0];    // KEY0 pressed (active-low)
+    wire reset_release  = sys_resetn && !rst_prev; // SW8 flipped back up
+
+    wire clear_start = key0_fall || reset_release;
+
+
+    clear_screen #(.BACKGROUND_IMAGE("./MIF/white_640x480.mif")) CLR (
+        .clk(CLOCK_50),
+        .resetn(sys_resetn),
+        .start(clear_start),
+        .vga_x(clear_x),
+        .vga_y(clear_y),
+        .vga_color(clear_color),
+        .vga_write(clear_write),
+        .busy(clear_busy)
+    );
+
+
 
     // ==========================================
     //           TOOL MULTIPLEXER (MUX)
@@ -198,7 +236,12 @@ brush_renderer B (
     reg       tool_write;
 
     always @(*) begin
-        if (cursor_write) begin
+			if (clear_busy) begin
+            tool_x     = clear_x;
+            tool_y     = clear_y;
+            tool_color = clear_color;    // restores the background pixel
+            tool_write = clear_write;
+        end else if (cursor_write) begin
 				tool_x     = cursor_x;
 				tool_y     = cursor_y;
 				tool_color = cursor_color;
@@ -253,5 +296,8 @@ brush_renderer B (
     defparam A.COLOR_DEPTH = 3;
 		
 endmodule
+
+
+
 
 
