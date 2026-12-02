@@ -224,6 +224,43 @@ module display(
         .vga_write(clear_write),
         .busy(clear_busy)
     );
+	 
+	  // ==========================================
+    //              PAINT BUCKET
+    // ==========================================
+    wire is_bucket = active_tool[3];
+
+    reg click_prev_top;
+    always @(posedge CLOCK_50) begin
+        if (!sys_resetn) click_prev_top <= 1'b0;
+        else             click_prev_top <= canvas_left_click;
+    end
+
+    wire [2:0] pixel_read;
+    wire [9:0] fill_x;
+    wire [8:0] fill_y;
+    wire [2:0] fill_color;
+    wire       fill_write;
+    wire       fill_busy;
+
+    wire fill_start = canvas_left_click && !click_prev_top &&
+                      is_bucket && !fill_busy && !clear_busy;
+
+    flood_fill FILL (
+        .clk(CLOCK_50),
+        .resetn(sys_resetn),
+        .start(fill_start),
+        .seed_x(x_pos),
+        .seed_y(y_pos[8:0]),
+        .fill_color(colour[2:0]),
+        .pixel_in(pixel_read),
+        .vga_x(fill_x),
+        .vga_y(fill_y),
+        .vga_color(fill_color),
+        .vga_write(fill_write),
+        .busy(fill_busy)
+    );
+
 
 
 
@@ -235,12 +272,17 @@ module display(
     reg [2:0] tool_color;
     reg       tool_write;
 
-    always @(*) begin
-			if (clear_busy) begin
+        always @(*) begin
+        if (clear_busy) begin
             tool_x     = clear_x;
             tool_y     = clear_y;
-            tool_color = clear_color;    // restores the background pixel
+            tool_color = clear_color;
             tool_write = clear_write;
+        end else if (fill_busy) begin                // FLOOD FILL (reads + writes)
+            tool_x     = fill_x;
+            tool_y     = fill_y;
+            tool_color = fill_color;
+            tool_write = fill_write;
         end else if (cursor_write) begin
 				tool_x     = cursor_x;
 				tool_y     = cursor_y;
@@ -280,6 +322,7 @@ module display(
         .write(safe_vga_write),			// Connected to MUX   
 		  .cursor_x(x_pos),
 		  .cursor_y(y_pos[8:0]),
+		  .pixel_out(pixel_read),
         .VGA_R(VGA_R),
         .VGA_G(VGA_G),
         .VGA_B(VGA_B),
@@ -296,8 +339,5 @@ module display(
     defparam A.COLOR_DEPTH = 3;
 		
 endmodule
-
-
-
 
 
