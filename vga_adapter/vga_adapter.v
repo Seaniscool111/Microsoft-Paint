@@ -40,7 +40,7 @@
  */
 
 
-module vga_adapter( resetn, clock, color, x, y, write, cursor_x, cursor_y,
+module vga_adapter( resetn, clock, color, x, y, write, cursor_x, cursor_y, pixel_out,
                     VGA_R, VGA_G, VGA_B, VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N, VGA_CLK);
  
     // The VGA resolution, which can be set to "640x480", "320x240", and "160x120"
@@ -96,6 +96,8 @@ module vga_adapter( resetn, clock, color, x, y, write, cursor_x, cursor_y,
     output wire VGA_BLANK_N; // used by video DAC to blank the display
     output wire VGA_SYNC_N;  // video DAC signal that is not used for VGA applications
     output wire VGA_CLK;     // video DAC clock signals
+	 
+	 output wire [COLOR_DEPTH-1:0] pixel_out;
 
 
     /*****************************************************************************/
@@ -147,34 +149,44 @@ module vga_adapter( resetn, clock, color, x, y, write, cursor_x, cursor_y,
     // write the user's pixel if the (x,y) coordinates supplied are in a valid range
    
     // Create the dual-port video memory
-    altsyncram VideoMemory (
-        .wren_a (writeEn),      // write enable for port a
-        .wren_b (gnd),          // write enable for port b
-        .clock0 (clock),        // write clock
-        .clock1 (clock_25),     // VGA (read) clock
-        .clocken0 (vcc),        // write enable clock
-        .clocken1 (vcc),        // read enable clock                
+        altsyncram VideoMemory (
+        .wren_a    (writeEn),
+        .wren_b    (gnd),
+        .clock0    (clock),
+        .clock1    (clock_25),
+        .clocken0  (vcc),
+        .clocken1  (vcc),
         .address_a (user_to_video_memory_addr),
         .address_b (controller_to_video_memory_addr),
-        .data_a (color),        // data in from user
-        .q_b (to_ctrl_color)    // data out to controller
+        .data_a    (color),
+        .data_b    ({COLOR_DEPTH{1'b0}}),
+        .q_a       (pixel_out),
+        .q_b       (to_ctrl_color)
     );
     defparam
+        VideoMemory.operation_mode = "BIDIR_DUAL_PORT",
         VideoMemory.width_a = (COLOR_DEPTH),
         VideoMemory.width_b = (COLOR_DEPTH),
-        VideoMemory.intended_device_family = "Cyclone V",
-        VideoMemory.operation_mode = "DUAL_PORT",
         VideoMemory.widthad_a = (Mn),
-        VideoMemory.numwords_a = (COLS * ROWS),
         VideoMemory.widthad_b = (Mn),
+        VideoMemory.numwords_a = (COLS * ROWS),
         VideoMemory.numwords_b = (COLS * ROWS),
+        VideoMemory.outdata_reg_a = "UNREGISTERED",
         VideoMemory.outdata_reg_b = "CLOCK1",
         VideoMemory.address_reg_b = "CLOCK1",
+        VideoMemory.indata_reg_b = "CLOCK1",
+        VideoMemory.wrcontrol_wraddress_reg_b = "CLOCK1",
+        VideoMemory.read_during_write_mode_port_a = "NEW_DATA_NO_NBE_READ",
+        VideoMemory.read_during_write_mode_port_b = "NEW_DATA_NO_NBE_READ",
+        VideoMemory.read_during_write_mode_mixed_ports = "DONT_CARE",
         VideoMemory.clock_enable_input_a = "BYPASS",
         VideoMemory.clock_enable_input_b = "BYPASS",
+        VideoMemory.clock_enable_output_a = "BYPASS",
         VideoMemory.clock_enable_output_b = "BYPASS",
+        VideoMemory.intended_device_family = "Cyclone V",
         VideoMemory.power_up_uninitialized = "FALSE",
         VideoMemory.init_file = BACKGROUND_IMAGE;
+
        
     /* This module generates a VGA clock with half the frequency of the input clock. For the
      * VGA adapter to operate correctly the clock signal 'clock' must be a 50MHz clock. The
