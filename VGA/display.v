@@ -6,6 +6,7 @@ module display(
     output [7:0] VGA_R, VGA_G, VGA_B, 
     output VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N, VGA_CLK,
     output [9:0] LEDR,
+	 output [6:0] HEX5, HEX4, HEX3, HEX2, HEX1, HEX0,
 
     inout PS2_CLK,
     inout PS2_DAT
@@ -80,8 +81,15 @@ module display(
         .code(key_pressed[5:0]),
         .Clock(CLOCK_50),
         .Resetn(sys_resetn),
-        .Tool(active_tool)
-    );
+        .Tool(active_tool),
+		  .HEX5(HEX5),
+		  .HEX4(HEX4),
+		  .HEX3(HEX3),
+		  .HEX2(HEX2),
+		  .HEX1(HEX1),
+		  .HEX0(HEX0)
+		  );
+	 
     wire is_brush = active_tool[0];
     wire is_erase = active_tool[1];
     wire is_line  = active_tool[2];
@@ -172,7 +180,7 @@ brush_renderer B (
     mif_brush_renderer CUR (
         .clk(CLOCK_50),
         .resetn(sys_resetn),
-        .go(cursor_moved),
+        .go(1'b0),
         .center_x(x_pos),
         .center_y(y_pos[8:0]),
         .vga_x(cursor_x),
@@ -190,7 +198,13 @@ brush_renderer B (
     reg       tool_write;
 
     always @(*) begin
-        if (is_line) begin				// Drawing Line
+        if (cursor_write) begin
+				tool_x     = cursor_x;
+				tool_y     = cursor_y;
+				tool_color = cursor_color;
+				tool_write  = cursor_write;
+		  
+		  end else if (is_line) begin				// Drawing Line
             tool_x     = line_x;
             tool_y     = line_y;
             tool_color = colour[2:0];
@@ -221,8 +235,8 @@ brush_renderer B (
         .x(tool_x), 			    	// Connected to MUX
         .y(tool_y), 					// Connected to MUX	     
         .write(safe_vga_write),			// Connected to MUX   
-        .cursor_x(x_pos),           
-        .cursor_y(y_pos[8:0]),      
+		  .cursor_x(x_pos),
+		  .cursor_y(y_pos[8:0]),
         .VGA_R(VGA_R),
         .VGA_G(VGA_G),
         .VGA_B(VGA_B),
@@ -239,6 +253,5 @@ brush_renderer B (
     defparam A.COLOR_DEPTH = 3;
 		
 endmodule
-
 
 
