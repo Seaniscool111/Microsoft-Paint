@@ -10,7 +10,7 @@ module brush_renderer (
     output reg write
 );
 
-// State codes --> Changed to 2 states to prevent glitches for 2x2 and 3x3 brisj
+// State codes --> Changed to 2 states to prevent glitches for 2x2 and 3x3 brush
     localparam IDLE = 2'b00,
                DRAW = 2'b01;
 
