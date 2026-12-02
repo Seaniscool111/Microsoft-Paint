@@ -4,18 +4,26 @@ quit -sim
 # create the default "work" library
 vlib work
 
-# Compile all Verilog files in the parent folder and the vga_adapter subfolder
-vlog ../*.v
+# Compile display and all integrated modules
+vlog ../display.v
 vlog ../vga_adapter/*.v
+vlog ../../fsms/colour_FSM.v
+vlog ../../fsms/tool_FSM.v
+vlog ../../fsms/line_drawer.v
+vlog ../../fsms/erase_FSM.v
+vlog ../../cursor/*.v
+vlog ../../Tools/Brush/brush_renderer_new.v
+vlog ../../test_modules/test_main/pen_size.v
+vlog ../../ps2_controller/*.v
 
 # Compile the testbench in the current ModelSim folder
-vlog *.v
+vlog display_tb.v
 
-# Start simulation 
+# Start simulation
 vsim work.display_tb -Lf 220model -Lf altera_mf_ver -Lf verilog
 
-# Add all signals to the waveform automatically (if you don't have a wave.do yet)
+# Add all signals to the waveform automatically
 add wave -r /*
 
-# Run long enough to see multiple clock cycles (20ns per cycle)
-run 500 ns
+# Run simulation
+run -all
