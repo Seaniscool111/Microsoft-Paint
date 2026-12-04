@@ -11,7 +11,7 @@ module display(
     inout PS2_CLK,
     inout PS2_DAT,
     inout PS2_CLK2,
-    inout PS2_DAT2,
+    inout PS2_DAT2
 );
 	
     // ==========================================
@@ -216,7 +216,7 @@ module display(
     wire clear_start = key0_fall || reset_release;
 
 
-    clear_screen #(.BACKGROUND_IMAGE("./MIF/white_640x480.mif")) CLR (
+    clear_screen CLR (
         .clk(CLOCK_50),
         .resetn(sys_resetn),
         .start(clear_start),
