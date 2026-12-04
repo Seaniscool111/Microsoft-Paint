@@ -29,11 +29,19 @@ module mif_brush_renderer (
 
     // Next-state logic
     always @(*) begin
-        case (y_Q)
-            IDLE:    Y_D = go ? DRAW : IDLE;
-            DRAW:    Y_D = (draw_idx == 6'd63) ? IDLE : DRAW;
-            default: Y_D = IDLE;
-        endcase
+        if (y_Q == IDLE) begin
+            if (go)
+                Y_D = DRAW;
+            else
+                Y_D = IDLE;
+        end else if (y_Q == DRAW) begin
+            if (draw_idx == 6'd63)
+                Y_D = IDLE;
+            else
+                Y_D = DRAW;
+        end else begin
+            Y_D = IDLE;
+        end
     end
 
     // State register & 1-cycle-aligned ROM sweep
