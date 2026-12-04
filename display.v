@@ -322,9 +322,9 @@ module display(
         .x(tool_x), 			    	// Connected to MUX
         .y(tool_y), 					// Connected to MUX	     
         .write(safe_vga_write),			// Connected to MUX   
-		  .cursor_x(x_pos),
-		  .cursor_y(y_pos[8:0]),
-		  .pixel_out(pixel_read),
+		.cursor_x(x_pos),
+		.cursor_y(y_pos[8:0]),
+		.pixel_out(pixel_read),
         .VGA_R(VGA_R),
         .VGA_G(VGA_G),
         .VGA_B(VGA_B),
