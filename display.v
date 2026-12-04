@@ -9,7 +9,9 @@ module display(
 	 output [6:0] HEX5, HEX4, HEX3, HEX2, HEX1, HEX0,
 
     inout PS2_CLK,
-    inout PS2_DAT
+    inout PS2_DAT,
+    inout PS2_CLK2,
+    inout PS2_DAT2,
 );
 	
     // ==========================================
@@ -68,8 +70,8 @@ module display(
     keyboard K1 (
         .CLOCK_50(CLOCK_50),
         .SW(SW),
-        .PS2_CLK(PS2_CLK),
-        .PS2_DAT(PS2_DAT),
+        .PS2_CLK(PS2_CLK2),
+        .PS2_DAT(PS2_DAT2),
         .key_pressed(key_pressed)
     );
 	 
